@@ -1,0 +1,7 @@
+firmware/TerraGuard/Secrets.h
+*.bin
+*.elf
+*.map
+.pio/
+build/
+.DS_Store
