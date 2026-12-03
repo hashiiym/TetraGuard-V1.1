@@ -1,0 +1,25 @@
+name: Firmware checks
+on: [push, pull_request]
+jobs:
+  host:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: g++ -std=c++11 -Wall -Wextra -pedantic tests/risk_test.cpp -o /tmp/tg-test && /tmp/tg-test
+  esp32:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        mode: [base, optional]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: arduino/setup-arduino-cli@v2
+      - run: |
+          arduino-cli core update-index --additional-urls https://espressif.github.io/arduino-esp32/package_esp32_index.json
+          arduino-cli core install esp32:esp32@3.2.1 --additional-urls https://espressif.github.io/arduino-esp32/package_esp32_index.json
+      - if: matrix.mode == 'optional'
+        run: |
+          arduino-cli lib install 'LiquidCrystal I2C@1.1.2'
+          cp firmware/TerraGuard/Secrets.example.h firmware/TerraGuard/Secrets.h
+          sed -i 's/#define TG_ENABLE_LCD 0/#define TG_ENABLE_LCD 1/;s/#define TG_ENABLE_TELEGRAM 0/#define TG_ENABLE_TELEGRAM 1/' firmware/TerraGuard/Config.h
+      - run: arduino-cli compile --fqbn esp32:esp32:esp32 firmware/TerraGuard
